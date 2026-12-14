@@ -20,22 +20,25 @@ vehicles persist while the app is running/awake but may reset after the
 app restarts or redeploys. For local/desktop use this is fully persistent.
 """
 
-import streamlit as st
-from streamlit_drawable_canvas import st_canvas
-from PIL import Image
-import numpy as np
-import cv2
-import pandas as pd
-import matplotlib.pyplot as plt
-from ultralytics import YOLO
 import sqlite3
 from datetime import datetime
+
+import cv2
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import streamlit as st
+from PIL import Image
+from streamlit_drawable_canvas import st_canvas
+from ultralytics import YOLO
 
 # ---------- Page setup ----------
 st.set_page_config(page_title="Smart Parking Detector", page_icon="🅿️", layout="wide")
 
 st.title("🅿️ Smart Parking Space Detector")
-st.caption("Powered by YOLOv8 · Detect free/occupied spaces, and register vehicles against parking slots.")
+st.caption(
+    "Powered by YOLOv8 · Detect free/occupied spaces, and register vehicles against parking slots."
+)
 
 DB_NAME = "parking.db"
 
@@ -44,11 +47,11 @@ DB_NAME = "parking.db"
 # DATABASE (Vehicle Registration)
 # ============================================================
 
+
 def create_database():
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
-    cursor.execute(
-        """
+    cursor.execute("""
         CREATE TABLE IF NOT EXISTS vehicles (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             owner_name TEXT NOT NULL,
@@ -61,8 +64,7 @@ def create_database():
             parking_slot TEXT,
             entry_time TEXT NOT NULL
         )
-        """
-    )
+        """)
     conn.commit()
     conn.close()
 
@@ -90,7 +92,17 @@ def insert_vehicle(owner_name, mobile, email, vehicle_number, vehicle_type, mode
                 (owner_name, mobile, email, vehicle_number, vehicle_type, vehicle_model, vehicle_color, parking_slot, entry_time)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (owner_name, mobile, email, vehicle_number, vehicle_type, model, color, slot, entry_time),
+            (
+                owner_name,
+                mobile,
+                email,
+                vehicle_number,
+                vehicle_type,
+                model,
+                color,
+                slot,
+                entry_time,
+            ),
         )
         conn.commit()
         return True, None
@@ -141,10 +153,12 @@ def delete_vehicle(vehicle_id: int):
 
 create_database()
 
+
 # ---------- Load YOLOv8 model once (cached across reruns) ----------
 @st.cache_resource
 def load_model():
     return YOLO("yolov8n.pt")
+
 
 with st.spinner("Loading YOLOv8 model..."):
     model = load_model()
@@ -238,7 +252,7 @@ with tab_detect:
                 output_img = img_array.copy()
                 space_records = []
 
-                for (x, y, w, h) in spaces:
+                for x, y, w, h in spaces:
                     yolo_occupied = False
                     for box in vehicle_boxes:
                         x1, y1, x2, y2 = map(int, box.xyxy[0])
@@ -255,7 +269,13 @@ with tab_detect:
                     color = (255, 0, 0) if occupied else (0, 255, 0)
                     cv2.rectangle(output_img, (x, y), (x + w, y + h), color, 3)
                     space_records.append(
-                        {"x": x, "y": y, "width": w, "height": h, "status": "Occupied" if occupied else "Free"}
+                        {
+                            "x": x,
+                            "y": y,
+                            "width": w,
+                            "height": h,
+                            "status": "Occupied" if occupied else "Free",
+                        }
                     )
 
             df = pd.DataFrame(space_records)
@@ -291,7 +311,10 @@ with tab_detect:
 
             csv = df.to_csv(index=False).encode("utf-8")
             st.download_button(
-                "⬇️ Download results as CSV", data=csv, file_name="parking_status.csv", mime="text/csv"
+                "⬇️ Download results as CSV",
+                data=csv,
+                file_name="parking_status.csv",
+                mime="text/csv",
             )
 
 
@@ -302,7 +325,17 @@ with tab_register:
     st.subheader("Register a Vehicle")
     st.caption("Log a vehicle against a parking slot. Fields marked * are required.")
 
-    VEHICLE_TYPES = ["Car", "SUV", "Sedan", "Hatchback", "Motorcycle", "Scooter", "Bus", "Truck", "Other"]
+    VEHICLE_TYPES = [
+        "Car",
+        "SUV",
+        "Sedan",
+        "Hatchback",
+        "Motorcycle",
+        "Scooter",
+        "Bus",
+        "Truck",
+        "Other",
+    ]
     SLOTS = [f"Slot {i}" for i in range(1, 65)]
 
     with st.form("register_form", clear_on_submit=True):
@@ -337,7 +370,9 @@ with tab_register:
             if not vnum:
                 errors.append("Vehicle registration number is required.")
             elif not validate_vehicle_number(vnum):
-                errors.append("Vehicle registration number looks invalid (8-12 alphanumeric characters expected).")
+                errors.append(
+                    "Vehicle registration number looks invalid (8-12 alphanumeric characters expected)."
+                )
             if not vehicle_type:
                 errors.append("Please select a vehicle type.")
             if not model_name.strip():
@@ -352,8 +387,14 @@ with tab_register:
                     st.error(e)
             else:
                 ok, err = insert_vehicle(
-                    owner_name.strip(), mobile.strip(), email.strip(), vnum,
-                    vehicle_type, model_name.strip(), color.strip(), parking_slot,
+                    owner_name.strip(),
+                    mobile.strip(),
+                    email.strip(),
+                    vnum,
+                    vehicle_type,
+                    model_name.strip(),
+                    color.strip(),
+                    parking_slot,
                 )
                 if ok:
                     st.success(f"✓ Vehicle {vnum} registered successfully in {parking_slot}.")
@@ -363,7 +404,9 @@ with tab_register:
     st.markdown("---")
     st.subheader("Registered Vehicles")
 
-    search_text = st.text_input("🔎 Search by name, mobile, vehicle number, model, or slot", key="search_vehicles")
+    search_text = st.text_input(
+        "🔎 Search by name, mobile, vehicle number, model, or slot", key="search_vehicles"
+    )
     vehicles_df = get_vehicles(search_text.strip())
 
     st.write(f"**Total registered: {len(vehicles_df)}**")
@@ -384,7 +427,10 @@ with tab_register:
 
         csv = vehicles_df.drop(columns=["id"]).to_csv(index=False).encode("utf-8")
         st.download_button(
-            "⬇️ Download registered vehicles as CSV", data=csv, file_name="registered_vehicles.csv", mime="text/csv"
+            "⬇️ Download registered vehicles as CSV",
+            data=csv,
+            file_name="registered_vehicles.csv",
+            mime="text/csv",
         )
     else:
         st.info("No vehicles registered yet — use the form above to add one.")

@@ -1,7 +1,6 @@
-import tkinter as tk
-from tkinter import ttk, messagebox
 import sqlite3
-
+import tkinter as tk
+from tkinter import messagebox, ttk
 
 DB_NAME = "parking.db"
 
@@ -9,6 +8,7 @@ DB_NAME = "parking.db"
 # ============================================================
 # DATABASE
 # ============================================================
+
 
 def get_vehicles(search_text=""):
     conn = sqlite3.connect(DB_NAME)
@@ -39,10 +39,7 @@ def get_vehicles(search_text=""):
 
         value = f"%{search_text}%"
 
-        cursor.execute(
-            query,
-            (value, value, value, value, value)
-        )
+        cursor.execute(query, (value, value, value, value, value))
 
     else:
         cursor.execute("""
@@ -72,6 +69,7 @@ def get_vehicles(search_text=""):
 # LOAD DATA INTO TABLE
 # ============================================================
 
+
 def load_vehicles():
 
     for item in tree.get_children():
@@ -82,20 +80,15 @@ def load_vehicles():
     rows = get_vehicles(search_text)
 
     for row in rows:
-        tree.insert(
-            "",
-            tk.END,
-            values=row
-        )
+        tree.insert("", tk.END, values=row)
 
-    count_label.config(
-        text=f"Registered Vehicles: {len(rows)}"
-    )
+    count_label.config(text=f"Registered Vehicles: {len(rows)}")
 
 
 # ============================================================
 # CLEAR SEARCH
 # ============================================================
+
 
 def clear_search():
 
@@ -108,15 +101,13 @@ def clear_search():
 # DELETE VEHICLE
 # ============================================================
 
+
 def delete_vehicle():
 
     selected = tree.selection()
 
     if not selected:
-        messagebox.showwarning(
-            "Select Vehicle",
-            "Please select a vehicle from the table."
-        )
+        messagebox.showwarning("Select Vehicle", "Please select a vehicle from the table.")
         return
 
     item = tree.item(selected[0])
@@ -125,10 +116,7 @@ def delete_vehicle():
 
     vehicle_number = item["values"][4]
 
-    confirm = messagebox.askyesno(
-        "Confirm Delete",
-        f"Delete vehicle {vehicle_number}?"
-    )
+    confirm = messagebox.askyesno("Confirm Delete", f"Delete vehicle {vehicle_number}?")
 
     if not confirm:
         return
@@ -136,18 +124,12 @@ def delete_vehicle():
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
 
-    cursor.execute(
-        "DELETE FROM vehicles WHERE id = ?",
-        (vehicle_id,)
-    )
+    cursor.execute("DELETE FROM vehicles WHERE id = ?", (vehicle_id,))
 
     conn.commit()
     conn.close()
 
-    messagebox.showinfo(
-        "Deleted",
-        "Vehicle deleted successfully."
-    )
+    messagebox.showinfo("Deleted", "Vehicle deleted successfully.")
 
     load_vehicles()
 
@@ -155,6 +137,7 @@ def delete_vehicle():
 # ============================================================
 # SHOW DETAILS
 # ============================================================
+
 
 def show_details(event=None):
 
@@ -181,10 +164,7 @@ Parking Slot:     {values[8]}
 Entry Time:       {values[9]}
 """
 
-    messagebox.showinfo(
-        "Vehicle Details",
-        details
-    )
+    messagebox.showinfo("Vehicle Details", details)
 
 
 # ============================================================
@@ -193,9 +173,7 @@ Entry Time:       {values[9]}
 
 root = tk.Tk()
 
-root.title(
-    "Car Parking Management System - Registered Vehicles"
-)
+root.title("Car Parking Management System - Registered Vehicles")
 
 root.geometry("1350x650")
 
@@ -206,27 +184,15 @@ root.minsize(1100, 550)
 # HEADER
 # ============================================================
 
-header = tk.Frame(
-    root,
-    bg="#1f2937",
-    height=80
-)
+header = tk.Frame(root, bg="#1f2937", height=80)
 
-header.pack(
-    fill=tk.X
-)
+header.pack(fill=tk.X)
 
 title = tk.Label(
-    header,
-    text="REGISTERED VEHICLES",
-    font=("Arial", 24, "bold"),
-    bg="#1f2937",
-    fg="white"
+    header, text="REGISTERED VEHICLES", font=("Arial", 24, "bold"), bg="#1f2937", fg="white"
 )
 
-title.pack(
-    pady=20
-)
+title.pack(pady=20)
 
 
 # ============================================================
@@ -235,104 +201,49 @@ title.pack(
 
 search_frame = tk.Frame(root)
 
-search_frame.pack(
-    fill=tk.X,
-    padx=25,
-    pady=15
-)
+search_frame.pack(fill=tk.X, padx=25, pady=15)
 
 
-search_label = tk.Label(
-    search_frame,
-    text="Search:",
-    font=("Arial", 12, "bold")
-)
+search_label = tk.Label(search_frame, text="Search:", font=("Arial", 12, "bold"))
 
-search_label.pack(
-    side=tk.LEFT,
-    padx=5
-)
+search_label.pack(side=tk.LEFT, padx=5)
 
 
-search_entry = ttk.Entry(
-    search_frame,
-    width=45
-)
+search_entry = ttk.Entry(search_frame, width=45)
 
-search_entry.pack(
-    side=tk.LEFT,
-    padx=10
-)
+search_entry.pack(side=tk.LEFT, padx=10)
 
 
-search_entry.bind(
-    "<KeyRelease>",
-    lambda event: load_vehicles()
-)
+search_entry.bind("<KeyRelease>", lambda event: load_vehicles())
 
 
-search_button = ttk.Button(
-    search_frame,
-    text="SEARCH",
-    command=load_vehicles
-)
+search_button = ttk.Button(search_frame, text="SEARCH", command=load_vehicles)
 
-search_button.pack(
-    side=tk.LEFT,
-    padx=5
-)
+search_button.pack(side=tk.LEFT, padx=5)
 
 
-clear_button = ttk.Button(
-    search_frame,
-    text="CLEAR",
-    command=clear_search
-)
+clear_button = ttk.Button(search_frame, text="CLEAR", command=clear_search)
 
-clear_button.pack(
-    side=tk.LEFT,
-    padx=5
-)
+clear_button.pack(side=tk.LEFT, padx=5)
 
 
-refresh_button = ttk.Button(
-    search_frame,
-    text="REFRESH",
-    command=load_vehicles
-)
+refresh_button = ttk.Button(search_frame, text="REFRESH", command=load_vehicles)
 
-refresh_button.pack(
-    side=tk.LEFT,
-    padx=5
-)
+refresh_button.pack(side=tk.LEFT, padx=5)
 
 
-delete_button = ttk.Button(
-    search_frame,
-    text="DELETE SELECTED",
-    command=delete_vehicle
-)
+delete_button = ttk.Button(search_frame, text="DELETE SELECTED", command=delete_vehicle)
 
-delete_button.pack(
-    side=tk.RIGHT,
-    padx=5
-)
+delete_button.pack(side=tk.RIGHT, padx=5)
 
 
 # ============================================================
 # COUNT
 # ============================================================
 
-count_label = tk.Label(
-    root,
-    text="Registered Vehicles: 0",
-    font=("Arial", 12, "bold")
-)
+count_label = tk.Label(root, text="Registered Vehicles: 0", font=("Arial", 12, "bold"))
 
-count_label.pack(
-    anchor="w",
-    padx=30
-)
+count_label.pack(anchor="w", padx=30)
 
 
 # ============================================================
@@ -341,12 +252,7 @@ count_label.pack(
 
 table_frame = tk.Frame(root)
 
-table_frame.pack(
-    fill=tk.BOTH,
-    expand=True,
-    padx=25,
-    pady=10
-)
+table_frame.pack(fill=tk.BOTH, expand=True, padx=25, pady=10)
 
 
 columns = (
@@ -359,25 +265,18 @@ columns = (
     "Model",
     "Color",
     "Slot",
-    "Entry Time"
+    "Entry Time",
 )
 
 
-tree = ttk.Treeview(
-    table_frame,
-    columns=columns,
-    show="headings"
-)
+tree = ttk.Treeview(table_frame, columns=columns, show="headings")
 
 
 # Column headings
 
 for column in columns:
 
-    tree.heading(
-        column,
-        text=column
-    )
+    tree.heading(column, text=column)
 
 
 # Column widths
@@ -392,64 +291,37 @@ widths = {
     "Model": 100,
     "Color": 90,
     "Slot": 80,
-    "Entry Time": 150
+    "Entry Time": 150,
 }
 
 
 for column, width in widths.items():
 
-    tree.column(
-        column,
-        width=width,
-        anchor=tk.CENTER
-    )
+    tree.column(column, width=width, anchor=tk.CENTER)
 
 
 # ============================================================
 # SCROLLBARS
 # ============================================================
 
-vertical_scrollbar = ttk.Scrollbar(
-    table_frame,
-    orient=tk.VERTICAL,
-    command=tree.yview
-)
+vertical_scrollbar = ttk.Scrollbar(table_frame, orient=tk.VERTICAL, command=tree.yview)
 
-horizontal_scrollbar = ttk.Scrollbar(
-    table_frame,
-    orient=tk.HORIZONTAL,
-    command=tree.xview
-)
+horizontal_scrollbar = ttk.Scrollbar(table_frame, orient=tk.HORIZONTAL, command=tree.xview)
 
 
-tree.configure(
-    yscrollcommand=vertical_scrollbar.set,
-    xscrollcommand=horizontal_scrollbar.set
-)
+tree.configure(yscrollcommand=vertical_scrollbar.set, xscrollcommand=horizontal_scrollbar.set)
 
 
-vertical_scrollbar.pack(
-    side=tk.RIGHT,
-    fill=tk.Y
-)
+vertical_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
 
-horizontal_scrollbar.pack(
-    side=tk.BOTTOM,
-    fill=tk.X
-)
+horizontal_scrollbar.pack(side=tk.BOTTOM, fill=tk.X)
 
-tree.pack(
-    fill=tk.BOTH,
-    expand=True
-)
+tree.pack(fill=tk.BOTH, expand=True)
 
 
 # Double-click for details
 
-tree.bind(
-    "<Double-1>",
-    show_details
-)
+tree.bind("<Double-1>", show_details)
 
 
 # ============================================================
