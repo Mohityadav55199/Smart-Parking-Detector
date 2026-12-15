@@ -155,7 +155,7 @@ def health_check():
 async def detect_parking(
     file: UploadFile = File(...),
     spaces: str = Form(...),
-    confidence: float = Form(0.3),
+    confidence: float = Form(0.15),
 ):
     """Detect occupied vs free parking spaces in an uploaded image."""
     if not 0.05 <= confidence <= 0.95:

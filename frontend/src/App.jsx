@@ -41,7 +41,7 @@ export default function App() {
   const [imageObj, setImageObj] = useState(null);
   const [spaces, setSpaces] = useState([]);
   const [draftBox, setDraftBox] = useState(null);
-  const [confidence, setConfidence] = useState(0.3);
+  const [confidence, setConfidence] = useState(0.15);
   const [detectLoading, setDetectLoading] = useState(false);
   const [detectError, setDetectError] = useState("");
   const [detectResult, setDetectResult] = useState(null);
@@ -408,7 +408,7 @@ export default function App() {
                   📁 Upload Parking Image
                   <input
                     type="file"
-                    accept="image/png,image/jpeg,image/jpg"
+                    accept="image/png,image/jpeg,image/jpg,image/webp"
                     onChange={handleFileChange}
                     hidden
                   />
@@ -447,7 +447,7 @@ export default function App() {
               >
                 <h2>Drop a parking lot photo here</h2>
                 <p>
-                  Upload a JPG or PNG from your device, or load the built-in sample parking lot to
+                  Upload a JPG, PNG or WebP from your device, or load the built-in sample parking lot to
                   try YOLOv8 + OpenCV space detection right away.
                 </p>
                 <div className="controls-row" style={{ justifyContent: "center" }}>
@@ -455,7 +455,7 @@ export default function App() {
                     📁 Choose Image
                     <input
                       type="file"
-                      accept="image/png,image/jpeg,image/jpg"
+                      accept="image/png,image/jpeg,image/jpg,image/webp"
                       onChange={handleFileChange}
                       hidden
                     />
