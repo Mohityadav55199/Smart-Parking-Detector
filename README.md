@@ -1,4 +1,4 @@
-# 🚗 Smart Parking Detector ![Python](https://img.shields.io/badge/Python-3.8%2B-blue.svg) ![OpenCV](https://img.shields.io/badge/OpenCV-4.5%2B-green.svg) ![YOLOv8](https://img.shields.io/badge/YOLOv8-Latest-orange.svg) ![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688.svg) ![React](https://img.shields.io/badge/React-Vercel-black.svg) ![Streamlit](https://img.shields.io/badge/Streamlit-Web%20App-red.svg) ![License](https://img.shields.io/badge/License-MIT-yellow.svg)
+# 🚗 Smart Parking Detector ![Python](https://img.shields.io/badge/Python-3.8%2B-blue.svg) ![OpenCV](https://img.shields.io/badge/OpenCV-4.5%2B-green.svg) ![YOLOv8](https://img.shields.io/badge/YOLOv8-Latest-orange.svg) ![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688.svg) ![React](https://img.shields.io/badge/React-Vercel-black.svg) ![Streamlit](https://img.shields.io/badge/Streamlit-Web%20App-red.svg)
 
 **An intelligent parking space occupancy detection & vehicle registration system, combining classical computer vision and YOLOv8 deep learning — deployed on Vercel + Render and also runnable via Streamlit or desktop CLI.**
 
@@ -168,23 +168,3 @@ smart-parking-detector/
 ├── reports/                       # Generated reports (image mode)
 └── data/                          # CSV occupancy logs
 ```
-
----
-
-## 🙏 Acknowledgments
-
-- **YOLOv8 model**: [Ultralytics](https://github.com/ultralytics/ultralytics)
-- **Computer Vision**: [OpenCV](https://opencv.org/)
-- **Web framework**: [Streamlit](https://streamlit.io/)
-
-## 📄 License
-
-This project is licensed under the MIT License — see [LICENSE](LICENSE) for details.
-
----
-
-<div align="center">
-
-**Mohit Yadav** · [GitHub](https://github.com/Mohityadav55199)
-
-</div>
