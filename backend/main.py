@@ -8,7 +8,7 @@ import sqlite3
 import threading
 from datetime import datetime
 from pathlib import Path
-from typing import List, Optional
+from typing import TYPE_CHECKING, Any, List, Optional
 
 import cv2
 import numpy as np
@@ -16,7 +16,9 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from PIL import Image
 from pydantic import BaseModel, Field
-from ultralytics import YOLO
+
+if TYPE_CHECKING:  # pragma: no cover
+    from ultralytics import YOLO
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 MODEL_PATH = Path(os.getenv("MODEL_PATH", str(ROOT_DIR / "yolov8n.pt")))
@@ -44,15 +46,17 @@ app.add_middleware(
 )
 
 _model_lock = threading.Lock()
-_model: Optional[YOLO] = None
+_model: Optional[Any] = None
 
 
-def get_model() -> YOLO:
+def get_model() -> "YOLO":
     """Lazy-load and cache the YOLOv8 model."""
     global _model
     if _model is None:
         with _model_lock:
             if _model is None:
+                from ultralytics import YOLO  # imported lazily to keep startup memory low
+
                 _model = YOLO(str(MODEL_PATH))
     return _model
 
@@ -234,8 +238,7 @@ def list_vehicles(search: str = ""):
     with get_db_connection() as conn:
         if search_clean:
             like = f"%{search_clean}%"
-            rows = conn.execute(
-                """
+            rows = conn.execute("""
                 SELECT id, owner_name, mobile, email, vehicle_number,
                        vehicle_type, vehicle_model, vehicle_color,
                        parking_slot, entry_time
@@ -247,7 +250,8 @@ def list_vehicles(search: str = ""):
                 (like, like, like, like, like),
             ).fetchall()
         else:
-            rows = conn.execute("""
+            rows = conn.execute(
+                """
                 SELECT id, owner_name, mobile, email, vehicle_number,
                        vehicle_type, vehicle_model, vehicle_color,
                        parking_slot, entry_time
