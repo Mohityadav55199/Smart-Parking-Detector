@@ -6,6 +6,7 @@ import json
 import os
 import sqlite3
 import threading
+from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, List, Optional
@@ -24,12 +25,24 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 MODEL_PATH = Path(os.getenv("MODEL_PATH", str(ROOT_DIR / "yolov8n.pt")))
 DB_PATH = Path(os.getenv("DB_PATH", str(ROOT_DIR / "parking.db")))
 
+MAX_IMAGE_DIM = int(os.getenv("MAX_IMAGE_DIM", "1280"))
+YOLO_IMGSZ = int(os.getenv("YOLO_IMGSZ", "640"))
+
 CAR_CLASSES = {2, 3, 5, 7}  # COCO: car, motorcycle, bus, truck
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """Preload YOLOv8 in the background so /health responds immediately."""
+    threading.Thread(target=get_model, daemon=True).start()
+    yield
+
 
 app = FastAPI(
     title="Smart Parking Detector API",
     version="1.0.0",
     description="YOLOv8 + OpenCV parking occupancy detection and SQLite vehicle registration API.",
+    lifespan=lifespan,
 )
 
 raw_origins = os.getenv("ALLOWED_ORIGINS", "*").strip()
@@ -148,11 +161,21 @@ async def detect_parking(
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Invalid image file: {exc}") from exc
 
+    orig_w, orig_h = image.size
+    scale = 1.0
+    if max(orig_w, orig_h) > MAX_IMAGE_DIM:
+        scale = MAX_IMAGE_DIM / float(max(orig_w, orig_h))
+        new_size = (
+            max(1, int(round(orig_w * scale))),
+            max(1, int(round(orig_h * scale))),
+        )
+        image = image.resize(new_size, Image.Resampling.LANCZOS)
+
     img_array = np.array(image)
     img_h, img_w = img_array.shape[:2]
 
     model = get_model()
-    results = model(img_array, conf=confidence, imgsz=1280)[0]
+    results = model(img_array, conf=confidence, imgsz=YOLO_IMGSZ)[0]
     vehicle_boxes = [b for b in results.boxes if int(b.cls) in CAR_CLASSES]
 
     gray = cv2.cvtColor(img_array, cv2.COLOR_RGB2GRAY)
@@ -168,10 +191,10 @@ async def detect_parking(
     space_records = []
 
     for idx, box_def in enumerate(parsed_spaces, start=1):
-        x = max(0, min(box_def.x, img_w - 1))
-        y = max(0, min(box_def.y, img_h - 1))
-        w = max(1, min(box_def.width, img_w - x))
-        h = max(1, min(box_def.height, img_h - y))
+        x = max(0, min(int(round(box_def.x * scale)), img_w - 1))
+        y = max(0, min(int(round(box_def.y * scale)), img_h - 1))
+        w = max(1, min(int(round(box_def.width * scale)), img_w - x))
+        h = max(1, min(int(round(box_def.height * scale)), img_h - y))
 
         yolo_occupied = False
         for vbox in vehicle_boxes:
@@ -238,7 +261,8 @@ def list_vehicles(search: str = ""):
     with get_db_connection() as conn:
         if search_clean:
             like = f"%{search_clean}%"
-            rows = conn.execute("""
+            rows = conn.execute(
+                """
                 SELECT id, owner_name, mobile, email, vehicle_number,
                        vehicle_type, vehicle_model, vehicle_color,
                        parking_slot, entry_time
@@ -250,8 +274,7 @@ def list_vehicles(search: str = ""):
                 (like, like, like, like, like),
             ).fetchall()
         else:
-            rows = conn.execute(
-                """
+            rows = conn.execute("""
                 SELECT id, owner_name, mobile, email, vehicle_number,
                        vehicle_type, vehicle_model, vehicle_color,
                        parking_slot, entry_time

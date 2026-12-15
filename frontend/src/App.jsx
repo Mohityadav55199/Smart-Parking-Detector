@@ -252,6 +252,8 @@ export default function App() {
     if (!imageFile || spaces.length === 0) return;
     setDetectLoading(true);
     setDetectError("");
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 90000);
     try {
       const body = new FormData();
       body.append("file", imageFile);
@@ -261,6 +263,7 @@ export default function App() {
       const res = await fetch(`${API_BASE}/api/detect`, {
         method: "POST",
         body,
+        signal: controller.signal,
       });
       const data = await res.json();
       if (!res.ok) {
@@ -269,9 +272,16 @@ export default function App() {
       setServerStatus("online");
       setDetectResult(data);
     } catch (err) {
-      setDetectError(err.message || "Request failed. Render server may be waking up.");
+      if (err.name === "AbortError") {
+        setDetectError(
+          "Detection timed out after 90s. The server may still be warming up — please try again."
+        );
+      } else {
+        setDetectError(err.message || "Request failed. Render server may be waking up.");
+      }
       checkHealth();
     } finally {
+      clearTimeout(timer);
       setDetectLoading(false);
     }
   };
@@ -449,7 +459,7 @@ export default function App() {
                       disabled={spaces.length === 0 || detectLoading}
                       onClick={handleRunDetection}
                     >
-                      {detectLoading ? "Detecting..." : "🚗 Run Detection"}
+                      {detectLoading ? "Detecting (first run ~25s)..." : "🚗 Run Detection"}
                     </button>
                   </div>
                 </div>
