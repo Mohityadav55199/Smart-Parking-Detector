@@ -31,7 +31,9 @@ app = FastAPI(
 )
 
 raw_origins = os.getenv("ALLOWED_ORIGINS", "*").strip()
-allowed_origins = ["*"] if raw_origins == "*" else [o.strip() for o in raw_origins.split(",") if o.strip()]
+allowed_origins = (
+    ["*"] if raw_origins == "*" else [o.strip() for o in raw_origins.split(",") if o.strip()]
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -64,8 +66,7 @@ def get_db_connection() -> sqlite3.Connection:
 def init_database() -> None:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     with get_db_connection() as conn:
-        conn.execute(
-            """
+        conn.execute("""
             CREATE TABLE IF NOT EXISTS vehicles (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 owner_name TEXT NOT NULL,
@@ -78,8 +79,7 @@ def init_database() -> None:
                 parking_slot TEXT,
                 entry_time TEXT NOT NULL
             )
-            """
-        )
+            """)
         conn.commit()
 
 
@@ -247,15 +247,13 @@ def list_vehicles(search: str = ""):
                 (like, like, like, like, like),
             ).fetchall()
         else:
-            rows = conn.execute(
-                """
+            rows = conn.execute("""
                 SELECT id, owner_name, mobile, email, vehicle_number,
                        vehicle_type, vehicle_model, vehicle_color,
                        parking_slot, entry_time
                 FROM vehicles
                 ORDER BY id DESC
-                """
-            ).fetchall()
+                """).fetchall()
     return {"vehicles": [dict(r) for r in rows]}
 
 
