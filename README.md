@@ -1,8 +1,10 @@
-# 🚗 Smart Parking Detector ![Python](https://img.shields.io/badge/Python-3.8%2B-blue.svg) ![OpenCV](https://img.shields.io/badge/OpenCV-4.5%2B-green.svg) ![YOLOv8](https://img.shields.io/badge/YOLOv8-Latest-orange.svg) ![Streamlit](https://img.shields.io/badge/Streamlit-Web%20App-red.svg) ![License](https://img.shields.io/badge/License-MIT-yellow.svg)
+# 🚗 Smart Parking Detector ![Python](https://img.shields.io/badge/Python-3.8%2B-blue.svg) ![OpenCV](https://img.shields.io/badge/OpenCV-4.5%2B-green.svg) ![YOLOv8](https://img.shields.io/badge/YOLOv8-Latest-orange.svg) ![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688.svg) ![React](https://img.shields.io/badge/React-Vercel-black.svg) ![Streamlit](https://img.shields.io/badge/Streamlit-Web%20App-red.svg) ![License](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-**An intelligent parking space occupancy detection system, combining classical computer vision and YOLOv8 deep learning — available both as a desktop application and a browser-based web app.**
+**An intelligent parking space occupancy detection & vehicle registration system, combining classical computer vision and YOLOv8 deep learning — deployed on Vercel + Render and also runnable via Streamlit or desktop CLI.**
 
-[Features](#-features) • [Quick Start](#-quick-start) • [How It Works](#-how-it-works) • [Project Architecture](#-project-structure)
+🌐 **Live Web App:** [smartparkingdetector.vercel.app](https://smartparkingdetector.vercel.app/) • ⚙️ **API:** [smart-parking-detector-api.onrender.com/health](https://smart-parking-detector-api.onrender.com/health)
+
+[Live Demo](#-live-deployment-vercel--render) • [Features](#-features) • [Quick Start](#-quick-start) • [How It Works](#-how-it-works) • [Project Structure](#-project-structure)
 
 ---
 
@@ -40,6 +42,14 @@ Output: "13 occupied, 6 free — 68.4% occupancy"
 
 ---
 
+## 🌐 Live Deployment (Vercel + Render)
+
+- **Frontend (Vercel):** [https://smartparkingdetector.vercel.app/](https://smartparkingdetector.vercel.app/) — Vite + React SPA (`frontend/`) with interactive HTML5 canvas space marking, sample image loader, vehicle registration UI, CSV export, and a **Render wake-up banner** that polls `/health` while the free-tier backend spins up.
+- **Backend API (Render):** [https://smart-parking-detector-api.onrender.com](https://smart-parking-detector-api.onrender.com) — FastAPI service (`backend/main.py`, configured via `render.yaml`) running CPU-only PyTorch + YOLOv8n + OpenCV + SQLite, with automatic image downscaling (`MAX_IMAGE_DIM=1280`) and background model preloading.
+- **CI/CD (GitHub Actions):** `.github/workflows/ci.yml` runs `black`/`isort` checks, `pytest` backend API tests, `frontend` Vite production build, and optional Render/Vercel deploy hooks on `main`.
+
+---
+
 ## 🌟 Features
 
 ### Desktop Application (`run.py`)
@@ -61,7 +71,23 @@ Output: "13 occupied, 6 free — 68.4% occupancy"
 
 ## 🚀 Quick Start
 
-### Option A — Run the web app locally
+### Option A — Run the React + FastAPI stack locally
+
+**Backend (FastAPI):**
+```bash
+pip install -r backend/requirements.txt
+uvicorn backend.main:app --reload --port 8000
+```
+
+**Frontend (Vite + React):**
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+### Option B — Run the Streamlit web app locally
 
 ```bash
 git clone https://github.com/Mohityadav55199/Smart-Parking-Detector.git
@@ -70,7 +96,7 @@ pip install -r requirements_web.txt
 streamlit run app_streamlit.py
 ```
 
-### Option B — Run the desktop application
+### Option C — Run the desktop application
 
 ```bash
 pip install -r requirements.txt
@@ -119,17 +145,28 @@ standard angle.
 
 ```
 smart-parking-detector/
-├── app_streamlit.py               # Web app (this fork's main addition)
-├── requirements_web.txt           # Dependencies for the web app
+├── backend/
+│   ├── main.py                    # FastAPI backend (YOLOv8 + OpenCV + SQLite)
+│   └── requirements.txt           # Backend dependencies for Render
+├── frontend/
+│   ├── src/App.jsx                # React UI + canvas drawing + Render wake-up banner
+│   ├── public/sample-parking.jpg  # Built-in sample parking lot image
+│   ├── vercel.json                # Vercel SPA rewrite & build config
+│   └── package.json               # Vite + React dependencies
+├── .github/workflows/ci.yml       # GitHub Actions CI/CD pipeline
+├── render.yaml                    # Render Blueprint for backend deployment
+├── app_streamlit.py               # Standalone Streamlit web app
+├── requirements_web.txt           # Dependencies for Streamlit app
 ├── enhanced_parking_detector.py   # Desktop app detection logic
 ├── car_detector.py                # YOLOv8-based vehicle detection
 ├── run.py                         # Desktop app CLI entry point
 ├── main.py                        # Basic classical-CV-only entry point
 ├── config.py                      # Centralized configuration
-├── requirements.txt                # Desktop app dependencies
+├── requirements.txt               # Desktop app dependencies
+├── tests/                         # Unit, integration, and FastAPI backend tests
 ├── carParkImg.jpg / carPark.mp4   # Sample data
-├── reports/                        # Generated reports (image mode)
-└── data/                           # CSV occupancy logs
+├── reports/                       # Generated reports (image mode)
+└── data/                          # CSV occupancy logs
 ```
 
 ---
