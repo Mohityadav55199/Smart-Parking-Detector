@@ -84,3 +84,20 @@ def test_detect_parking_endpoint(client):
     assert data["occupied_count"] + data["free_count"] == 2
     assert len(data["spaces"]) == 2
     assert data["annotated_image_base64"].startswith("data:image/png;base64,")
+
+
+def test_vehicle_center_in_space():
+    # Neighbouring car overlapping by a few pixels must not count.
+    assert backend_main.vehicle_center_in_space((90, 0, 190, 50), 0, 0, 100, 50) is False
+    assert backend_main.vehicle_center_in_space((10, 5, 90, 45), 0, 0, 100, 50) is True
+
+
+def test_decide_occupied_trusts_yolo_when_vehicles_found():
+    # Noisy texture must not mark a space occupied when YOLO sees cars elsewhere.
+    assert backend_main.decide_occupied(False, 0.9, True) is False
+    assert backend_main.decide_occupied(True, 0.0, True) is True
+
+
+def test_decide_occupied_fallback_is_strict():
+    assert backend_main.decide_occupied(False, 0.25, False) is False
+    assert backend_main.decide_occupied(False, 0.5, False) is True

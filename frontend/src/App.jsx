@@ -609,6 +609,12 @@ export default function App() {
                     <span>Vehicles detected by YOLO: {detectResult.vehicles_detected}</span>
                     <span>Free: {detectResult.free_count}</span>
                   </div>
+                  {detectResult.low_confidence && (
+                    <p className="hint">
+                      No vehicles were detected by YOLO, so results use a basic image check and may
+                      be unreliable.
+                    </p>
+                  )}
                 </div>
 
                 <div className="results-grid">

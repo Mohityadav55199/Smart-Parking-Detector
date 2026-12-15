@@ -26,6 +26,7 @@ MODEL_PATH = Path(os.getenv("MODEL_PATH", str(ROOT_DIR / "yolov8n.pt")))
 DB_PATH = Path(os.getenv("DB_PATH", str(ROOT_DIR / "parking.db")))
 
 MAX_IMAGE_DIM = int(os.getenv("MAX_IMAGE_DIM", "1280"))
+FALLBACK_FILL_THRESHOLD = float(os.getenv("FALLBACK_FILL_THRESHOLD", "0.35"))
 YOLO_IMGSZ = int(os.getenv("YOLO_IMGSZ", "1280"))
 
 CAR_CLASSES = {2, 3, 5, 7}  # COCO: car, motorcycle, bus, truck
@@ -130,6 +131,20 @@ def validate_vehicle_number(number: str) -> bool:
     return 8 <= len(cleaned) <= 12 and cleaned.isalnum()
 
 
+def vehicle_center_in_space(vbox: tuple, x: int, y: int, w: int, h: int) -> bool:
+    """True if the centre of a detected vehicle box lies inside the parking space."""
+    x1, y1, x2, y2 = vbox
+    cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+    return x <= cx <= x + w and y <= cy <= y + h
+
+
+def decide_occupied(yolo_occupied: bool, filled_ratio: float, yolo_found_any: bool) -> bool:
+    """Trust YOLO when it found vehicles; otherwise use a strict texture fallback."""
+    if yolo_found_any:
+        return yolo_occupied
+    return filled_ratio > FALLBACK_FILL_THRESHOLD
+
+
 @app.get("/health")
 def health_check():
     """Health check endpoint used by Render and the frontend wake-up banner."""
@@ -196,17 +211,14 @@ async def detect_parking(
         w = max(1, min(int(round(box_def.width * scale)), img_w - x))
         h = max(1, min(int(round(box_def.height * scale)), img_h - y))
 
-        yolo_occupied = False
-        for vbox in vehicle_boxes:
-            x1, y1, x2, y2 = map(int, vbox.xyxy[0])
-            if x1 < x + w and x2 > x and y1 < y + h and y2 > y:
-                yolo_occupied = True
-                break
+        yolo_occupied = any(
+            vehicle_center_in_space(tuple(map(int, vbox.xyxy[0])), x, y, w, h)
+            for vbox in vehicle_boxes
+        )
 
         crop = dilated[y : y + h, x : x + w]
         filled_ratio = cv2.countNonZero(crop) / float(w * h) if w * h > 0 else 0.0
-        classical_occupied = filled_ratio > 0.18
-        occupied = yolo_occupied or classical_occupied
+        occupied = decide_occupied(yolo_occupied, filled_ratio, bool(vehicle_boxes))
 
         color = (239, 68, 68) if occupied else (34, 197, 94)
         cv2.rectangle(output_img, (x, y), (x + w, y + h), color, 3)
@@ -249,6 +261,7 @@ async def detect_parking(
         "free_count": free_count,
         "occupancy_rate": occupancy_rate,
         "vehicles_detected": len(vehicle_boxes),
+        "low_confidence": len(vehicle_boxes) == 0,
         "spaces": space_records,
         "annotated_image_base64": f"data:image/png;base64,{encoded_img}",
     }
