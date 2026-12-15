@@ -26,7 +26,7 @@ MODEL_PATH = Path(os.getenv("MODEL_PATH", str(ROOT_DIR / "yolov8n.pt")))
 DB_PATH = Path(os.getenv("DB_PATH", str(ROOT_DIR / "parking.db")))
 
 MAX_IMAGE_DIM = int(os.getenv("MAX_IMAGE_DIM", "1280"))
-YOLO_IMGSZ = int(os.getenv("YOLO_IMGSZ", "640"))
+YOLO_IMGSZ = int(os.getenv("YOLO_IMGSZ", "1280"))
 
 CAR_CLASSES = {2, 3, 5, 7}  # COCO: car, motorcycle, bus, truck
 
