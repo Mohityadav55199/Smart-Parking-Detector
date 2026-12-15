@@ -45,6 +45,7 @@ export default function App() {
   const [detectLoading, setDetectLoading] = useState(false);
   const [detectError, setDetectError] = useState("");
   const [detectResult, setDetectResult] = useState(null);
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
 
   const canvasRef = useRef(null);
   const dragStartRef = useRef(null);
@@ -166,9 +167,14 @@ export default function App() {
       ctx.fillRect(box.x, box.y, box.width, box.height);
       ctx.strokeRect(box.x, box.y, box.width, box.height);
       if (!isDraft) {
+        const fontSize = Math.max(13, Math.round(canvas.width / 58));
+        ctx.font = `bold ${fontSize}px sans-serif`;
+        const label = `#${idx + 1}`;
+        const textW = ctx.measureText(label).width;
+        ctx.fillStyle = "rgba(15, 23, 42, 0.8)";
+        ctx.fillRect(box.x + 4, box.y + 4, textW + 10, fontSize + 8);
         ctx.fillStyle = "#ffffff";
-        ctx.font = `bold ${Math.max(14, Math.round(canvas.width / 55))}px sans-serif`;
-        ctx.fillText(`#${idx + 1}`, box.x + 6, box.y + Math.max(18, Math.round(canvas.width / 45)));
+        ctx.fillText(label, box.x + 9, box.y + fontSize + 7);
       }
       ctx.restore();
     };
@@ -217,9 +223,8 @@ export default function App() {
     setDraftBox(null);
   };
 
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const loadUploadedFile = (file) => {
+    if (!file || !file.type.startsWith("image/")) return;
     if (imageUrl && imageUrl.startsWith("blob:")) {
       URL.revokeObjectURL(imageUrl);
     }
@@ -228,6 +233,16 @@ export default function App() {
     setSpaces([]);
     setDetectResult(null);
     setDetectError("");
+  };
+
+  const handleFileChange = (e) => {
+    loadUploadedFile(e.target.files?.[0]);
+  };
+
+  const handleDropFile = (e) => {
+    e.preventDefault();
+    setIsDraggingFile(false);
+    loadUploadedFile(e.dataTransfer.files?.[0]);
   };
 
   const handleLoadSample = async () => {
@@ -354,12 +369,15 @@ export default function App() {
 
       <div className="container">
         <header className="header">
-          <div>
-            <h1>🅿️ Smart Parking Detector</h1>
-            <p>
-              Powered by YOLOv8 + OpenCV · Detect free/occupied spaces and manage vehicle
-              registrations.
-            </p>
+          <div className="brand">
+            <img src="/favicon.svg" alt="Smart Parking Detector" className="brand-icon" />
+            <div>
+              <h1>Smart Parking Detector</h1>
+              <p>
+                Powered by YOLOv8 + OpenCV · Detect free/occupied spaces and manage vehicle
+                registrations.
+              </p>
+            </div>
           </div>
           <div className="status-pill">
             <span className={`status-dot ${serverStatus === "online" ? "online" : "waking"}`} />
@@ -400,9 +418,9 @@ export default function App() {
                   🖼️ Load Sample Image
                 </button>
 
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <div className="slider-wrap">
                   <label htmlFor="conf-slider" style={{ fontSize: "0.86rem", color: "#94a3b8" }}>
-                    Confidence: <strong>{confidence.toFixed(2)}</strong>
+                    Confidence: <strong style={{ color: "#f8fafc" }}>{confidence.toFixed(2)}</strong>
                   </label>
                   <input
                     id="conf-slider"
@@ -416,6 +434,52 @@ export default function App() {
                 </div>
               </div>
             </div>
+
+            {!imageObj && (
+              <div
+                className={`dropzone ${isDraggingFile ? "dragging" : ""}`}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDraggingFile(true);
+                }}
+                onDragLeave={() => setIsDraggingFile(false)}
+                onDrop={handleDropFile}
+              >
+                <h2>Drop a parking lot photo here</h2>
+                <p>
+                  Upload a JPG or PNG from your device, or load the built-in sample parking lot to
+                  try YOLOv8 + OpenCV space detection right away.
+                </p>
+                <div className="controls-row" style={{ justifyContent: "center" }}>
+                  <label className="btn btn-primary">
+                    📁 Choose Image
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/jpg"
+                      onChange={handleFileChange}
+                      hidden
+                    />
+                  </label>
+                  <button className="btn" onClick={handleLoadSample}>
+                    🖼️ Try Sample Parking Lot
+                  </button>
+                </div>
+                <div className="steps-strip">
+                  <div className="step-item">
+                    <strong>1. Upload Image</strong>
+                    Any aerial or angled parking lot photo.
+                  </div>
+                  <div className="step-item">
+                    <strong>2. Mark Spaces</strong>
+                    Click and drag rectangles over parking spots.
+                  </div>
+                  <div className="step-item">
+                    <strong>3. Detect & Export</strong>
+                    Get instant occupancy stats and CSV logs.
+                  </div>
+                </div>
+              </div>
+            )}
 
             {imageObj && (
               <div className="card">
@@ -530,6 +594,20 @@ export default function App() {
                   <div className="kpi-card">
                     <div className="kpi-label">Occupancy Rate</div>
                     <div className="kpi-value">{detectResult.occupancy_rate}%</div>
+                  </div>
+                </div>
+
+                <div className="occupancy-bar-wrap">
+                  <div className="occupancy-bar">
+                    <div
+                      className="occupancy-fill"
+                      style={{ width: `${detectResult.occupancy_rate}%` }}
+                    />
+                  </div>
+                  <div className="occupancy-legend">
+                    <span>Occupied: {detectResult.occupied_count}</span>
+                    <span>Vehicles detected by YOLO: {detectResult.vehicles_detected}</span>
+                    <span>Free: {detectResult.free_count}</span>
                   </div>
                 </div>
 
@@ -697,16 +775,11 @@ export default function App() {
                 </h2>
                 <div className="controls-row">
                   <input
+                    className="search-input"
                     placeholder="🔎 Search name, mobile, plate, slot..."
                     value={searchText}
                     onChange={(e) => setSearchText(e.target.value)}
-                    style={{
-                      padding: "8px 12px",
-                      borderRadius: 8,
-                      border: "1px solid var(--border)",
-                      background: "var(--panel-2)",
-                      color: "var(--text)",
-                    }}
+                    style={{ width: "260px" }}
                   />
                   <button
                     className="btn"
